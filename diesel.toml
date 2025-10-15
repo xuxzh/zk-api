@@ -1,0 +1,6 @@
+[print_schema]
+file = "src/schema.rs"
+filter = { only_tables = ["users", "roles", "permissions", "user_roles", "role_permissions"] }
+
+[migrations_directory]
+dir = "migrations"

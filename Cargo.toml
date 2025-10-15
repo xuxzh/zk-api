@@ -1,0 +1,45 @@
+[package]
+name = "axum-rbac-backend"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+# Web框架
+axum = { version = "0.7", features = ["macros"] }
+tokio = { version = "1.0", features = ["full"] }
+tower = "0.4"
+tower-http = { version = "0.5", features = ["cors", "trace"] }
+
+# 数据库
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+diesel = { version = "2.1", features = ["postgres", "uuid", "chrono", "r2d2"] }
+deadpool-diesel = { version = "0.6", features = ["postgres"] }
+
+# 认证和授权
+jsonwebtoken = "9.0"
+bcrypt = "0.15"
+
+# 工具
+uuid = { version = "1.0", features = ["v4", "serde"] }
+chrono = { version = "0.4", features = ["serde"] }
+validator = { version = "0.16", features = ["derive"] }
+config = "0.13"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+once_cell = "1.19"
+
+# 错误处理
+thiserror = "1.0"
+anyhow = "1.0"
+
+# 可选 - SQLx（备用方案）
+# sqlx = { version = "0.7", features = ["runtime-tokio-rustls", "postgres", "uuid", "chrono"] }
+
+[dev-dependencies]
+reqwest = { version = "0.11", features = ["json"] }
+
+[profile.release]
+lto = true
+codegen-units = 1
+panic = "abort"
