@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # API测试脚本
-BASE_URL="http://localhost:3000"
+BASE_URL="http://localhost:8080"
 
 echo "=== 测试Axum RBAC后端API ==="
 
@@ -12,7 +12,7 @@ echo -e "\n"
 
 # 注册用户
 echo "2. 注册用户..."
-REGISTER_RESPONSE=$(curl -s -X POST "$BASE_URL/api/auth/register" \
+REGISTER_RESPONSE=$(curl -s -X POST "$BASE_URL/api/v1/auth/register" \
   -H "Content-Type: application/json" \
   -d '{
     "username": "testuser",
@@ -25,7 +25,7 @@ echo -e "\n"
 
 # 用户登录
 echo "3. 用户登录..."
-LOGIN_RESPONSE=$(curl -s -X POST "$BASE_URL/api/auth/login" \
+LOGIN_RESPONSE=$(curl -s -X POST "$BASE_URL/api/v1/auth/login" \
   -H "Content-Type: application/json" \
   -d '{
     "email": "test@example.com",
@@ -34,9 +34,14 @@ LOGIN_RESPONSE=$(curl -s -X POST "$BASE_URL/api/auth/login" \
 echo "$LOGIN_RESPONSE"
 echo -e "\n"
 
-# 获取用户列表
-echo "4. 获取用户列表..."
-curl -s -X GET "$BASE_URL/api/users"
+# 获取用户列表（测试分页）
+echo "4. 获取用户列表（第1页，每页5条）..."
+curl -s -X GET "$BASE_URL/api/v1/users?page=1&page_size=5"
+echo -e "\n"
+
+# 获取用户列表（第2页）
+echo "5. 获取用户列表（第2页，每页5条）..."
+curl -s -X GET "$BASE_URL/api/v1/users?page=2&page_size=5"
 echo -e "\n"
 
 echo "=== API测试完成 ==="

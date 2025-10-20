@@ -86,19 +86,46 @@ impl UserService {
     }
 
     pub async fn list_users(pool: &DbPool, limit: i64, offset: i64) -> ApiResult<Vec<User>> {
-        let users = pool.get().await
+        tracing::debug!("Getting database connection from pool");
+        let connection = pool.get().await
+            .map_err(|e| {
+                tracing::error!("Failed to get database connection: {:?}", e);
+                ApiError::InternalServerError
+            })?;
+        
+        tracing::debug!("Executing database query for users with limit={}, offset={}", limit, offset);
+        let users = connection.interact(move |conn| {
+            crate::schema::users::table
+                .limit(limit)
+                .offset(offset)
+                .select(User::as_select())
+                .load::<User>(conn)
+        }).await
+        .map_err(|e| {
+            tracing::error!("Database interaction failed: {:?}", e);
+            ApiError::InternalServerError
+        })?
+        .map_err(|e| {
+            tracing::error!("Database query failed: {:?}", e);
+            ApiError::DatabaseError(e)
+        })?;
+
+        tracing::debug!("Successfully loaded {} users", users.len());
+        Ok(users)
+    }
+
+    pub async fn count_users(pool: &DbPool) -> ApiResult<i64> {
+        let count = pool.get().await
             .map_err(|_| ApiError::InternalServerError)?
             .interact(move |conn| {
                 crate::schema::users::table
-                    .limit(limit)
-                    .offset(offset)
-                    .select(User::as_select())
-                    .load::<User>(conn)
+                    .count()
+                    .get_result::<i64>(conn)
             }).await
             .map_err(|_| ApiError::InternalServerError)?
             .map_err(ApiError::DatabaseError)?;
 
-        Ok(users)
+        Ok(count)
     }
 
     pub async fn update_user(pool: &DbPool, user_id: Uuid, update_data: UpdateUser) -> ApiResult<User> {

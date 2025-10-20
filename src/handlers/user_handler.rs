@@ -1,5 +1,5 @@
 use axum::{
-    extract::{Path, State},
+    extract::{Path, Query, State},
     http::StatusCode,
     response::IntoResponse,
     Json,
@@ -11,6 +11,7 @@ use uuid::Uuid;
 use crate::{
     error::{ApiError, ApiResult},
     models::{User, UpdateUser},
+    response::{ApiResponse, PaginatedResponse},
     services::UserService,
     routes::AppState,
 };
@@ -37,6 +38,12 @@ pub struct UpdateUserRequest {
     
     #[validate(length(max = 100))]
     pub full_name: Option<String>,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct ListUsersQuery {
+    pub page: Option<i64>,
+    pub page_size: Option<i64>,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -85,7 +92,7 @@ pub async fn create_user(
     ).await?;
 
     let response = UserResponse::from(user);
-    Ok((StatusCode::CREATED, Json(response)))
+    Ok((StatusCode::CREATED, Json(ApiResponse::success_with_message(response, "用户创建成功".to_string()))))
 }
 
 #[axum::debug_handler]
@@ -96,22 +103,46 @@ pub async fn get_user(
     let user = UserService::get_user_by_id(&state.pool, user_id).await?;
     
     let response = UserResponse::from(user);
-    Ok((StatusCode::OK, Json(response)))
+    Ok(Json(ApiResponse::success(response)))
 }
 
 #[axum::debug_handler]
 pub async fn list_users(
     State(state): State<AppState>,
+    Query(query): Query<ListUsersQuery>,
 ) -> ApiResult<impl IntoResponse> {
-    let users = UserService::list_users(&state.pool, 100, 0).await?;
-    let total = users.len() as i64;
+    tracing::debug!("list_users called with query: {:?}", query);
     
-    let response = UserListResponse {
-        users: users.into_iter().map(UserResponse::from).collect(),
-        total,
-    };
+    let page = query.page.unwrap_or(1);
+    let page_size = query.page_size.unwrap_or(10);
     
-    Ok((StatusCode::OK, Json(response)))
+    // 确保分页参数有效
+    if page < 1 || page_size < 1 || page_size > 100 {
+        tracing::error!("Invalid pagination parameters: page={}, page_size={}", page, page_size);
+        return Err(ApiError::BadRequest("无效的分页参数".to_string()));
+    }
+    
+    let offset = (page - 1) * page_size;
+    
+    tracing::debug!("Fetching users with page_size={}, offset={}", page_size, offset);
+    
+    let users = UserService::list_users(&state.pool, page_size, offset).await
+        .map_err(|e| {
+            tracing::error!("Failed to list users: {:?}", e);
+            e
+        })?;
+    
+    let total = UserService::count_users(&state.pool).await
+        .map_err(|e| {
+            tracing::error!("Failed to count users: {:?}", e);
+            e
+        })?;
+    
+    let user_responses: Vec<UserResponse> = users.into_iter().map(UserResponse::from).collect();
+    
+    tracing::debug!("Successfully fetched {} users, total count: {}", user_responses.len(), total);
+    
+    Ok(Json(PaginatedResponse::new(user_responses, page, page_size, total)))
 }
 
 #[axum::debug_handler]
@@ -131,7 +162,7 @@ pub async fn update_user(
     let user = UserService::update_user(&state.pool, user_id, update_data).await?;
     
     let response = UserResponse::from(user);
-    Ok((StatusCode::OK, Json(response)))
+    Ok(Json(ApiResponse::success_with_message(response, "用户更新成功".to_string())))
 }
 
 #[axum::debug_handler]
@@ -140,5 +171,5 @@ pub async fn delete_user(
     Path(user_id): Path<Uuid>,
 ) -> ApiResult<impl IntoResponse> {
     UserService::delete_user(&state.pool, user_id).await?;
-    Ok(StatusCode::NO_CONTENT)
+    Ok(Json(ApiResponse::success_empty_with_message("用户删除成功".to_string())))
 }

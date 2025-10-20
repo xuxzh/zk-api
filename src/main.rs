@@ -3,6 +3,7 @@ mod db;
 mod error;
 mod handlers;
 mod models;
+mod response;
 mod routes;
 mod schema;
 mod services;
@@ -25,6 +26,9 @@ use crate::{
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    // 加载环境变量
+    dotenv::dotenv().ok();
+    
     // 初始化日志
     tracing_subscriber::registry()
         .with(

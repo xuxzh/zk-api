@@ -31,22 +31,28 @@ pub fn create_routes(pool: DbPool, config: Config) -> Router {
     };
     
     Router::new()
-        // 认证相关路由
-        .route("/api/auth/register", post(handlers::auth_handler::register))
-        .route("/api/auth/login", post(handlers::auth_handler::login))
+        // API v1 路由
+        .nest("/api/v1", create_v1_routes())
         
-        // 用户相关路由
-        .route("/api/users", post(handlers::user_handler::create_user))
-        .route("/api/users", get(handlers::user_handler::list_users))
-        .route("/api/users/:user_id", get(handlers::user_handler::get_user))
-        .route("/api/users/:user_id", put(handlers::user_handler::update_user))
-        .route("/api/users/:user_id", delete(handlers::user_handler::delete_user))
-        
-        // 健康检查
+        // 健康检查（不需要版本控制）
         .route("/health", get(health_check))
         
         // 状态
         .with_state(state)
+}
+
+fn create_v1_routes() -> Router<AppState> {
+    Router::new()
+        // 认证相关路由
+        .route("/auth/register", post(handlers::auth_handler::register))
+        .route("/auth/login", post(handlers::auth_handler::login))
+        
+        // 用户相关路由
+        .route("/users", post(handlers::user_handler::create_user))
+        .route("/users", get(handlers::user_handler::list_users))
+        .route("/users/:user_id", get(handlers::user_handler::get_user))
+        .route("/users/:user_id", put(handlers::user_handler::update_user))
+        .route("/users/:user_id", delete(handlers::user_handler::delete_user))
 }
 
 async fn health_check() -> &'static str {

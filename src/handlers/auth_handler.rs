@@ -12,6 +12,7 @@ use uuid::Uuid;
 
 use crate::{
     error::{ApiError, ApiResult},
+    response::ApiResponse,
     services::UserService,
     routes::AppState,
 };
@@ -89,7 +90,7 @@ pub async fn login(
         },
     };
 
-    Ok((StatusCode::OK, Json(response)))
+    Ok(Json(ApiResponse::success_with_message(response, "登录成功".to_string())))
 }
 
 #[axum::debug_handler]
@@ -109,5 +110,5 @@ pub async fn register(
     ).await?;
 
     let response = crate::handlers::UserResponse::from(user);
-    Ok((StatusCode::CREATED, Json(response)))
+    Ok((StatusCode::CREATED, Json(ApiResponse::success_with_message(response, "注册成功".to_string()))))
 }
