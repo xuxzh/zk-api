@@ -40,7 +40,7 @@ impl Config {
                 port: env::var("DB_PORT").unwrap_or_else(|_| "5432".to_string()).parse().unwrap(),
                 name: env::var("DB_NAME").unwrap_or_else(|_| "x_test".to_string()),
                 user: env::var("DB_USER").unwrap_or_else(|_| "postgres".to_string()),
-                password: env::var("DB_PASSWORD").unwrap_or_else(|_| "I**!ss".to_string()),
+                password: env::var("DB_PASSWORD").unwrap_or_else(|_| "I*P*!".to_string()),
                 max_connections: env::var("DB_MAX_CONNECTIONS").unwrap_or_else(|_| "20".to_string()).parse().unwrap(),
                 min_connections: env::var("DB_MIN_CONNECTIONS").unwrap_or_else(|_| "5".to_string()).parse().unwrap(),
             },

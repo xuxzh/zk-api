@@ -33,17 +33,17 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     tracing_subscriber::registry()
         .with(
             tracing_subscriber::EnvFilter::try_from_default_env()
-                .unwrap_or_else(|_| "axum_demo=debug,tower_http=debug".into()),
+                .unwrap_or_else(|_| "info,tower_http=debug".into()),
         )
         .with(tracing_subscriber::fmt::layer())
         .init();
 
     // 加载配置
     let config = Config::from_env()?;
-    
+
     // 设置数据库连接池
     let pool = setup_database(&config).await?;
-    
+
     // 设置CORS
     let cors = CorsLayer::new()
         .allow_origin(Any)
@@ -60,7 +60,6 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let listener = tokio::net::TcpListener::bind(&addr).await?;
     
     tracing::info!("🚀 Server running on http://{}", addr);
-    
     axum::serve(listener, app).await?;
     
     Ok(())
